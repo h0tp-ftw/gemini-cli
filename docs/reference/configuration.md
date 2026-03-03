@@ -1419,6 +1419,12 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - `true`/`1`: Write to `./.gemini/system.md`. Otherwise treat the value as a
     path.
   - Run the CLI once with this set to generate the file.
+- **`GEMINI_SESSION_CONTEXT_MD`**:
+  - Overrides or disables the initial "session context" block (date, OS,
+    directory tree) sent to the agent.
+  - `none`/`false`/`0`: Disables the session context entirely.
+  - Any other string: Treat as a path to a Markdown file containing custom
+    environment facts.
 - **`SEATBELT_PROFILE`** (macOS specific):
   - Switches the Seatbelt (`sandbox-exec`) profile on macOS.
   - `permissive-open`: (Default) Restricts writes to the project folder (and a
