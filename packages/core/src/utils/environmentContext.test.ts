@@ -17,6 +17,9 @@ import {
   getEnvironmentContext,
   getDirectoryContextString,
 } from './environmentContext.js';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
 import type { Config } from '../config/config.js';
 import type { Storage } from '../config/storage.js';
 import { getFolderStructure } from './getFolderStructure.js';
@@ -184,5 +187,47 @@ describe('getEnvironmentContext', () => {
     const parts = await getEnvironmentContext(mockConfig as Config);
 
     expect(parts.length).toBe(1); // No extra part added
+  });
+
+  describe('GEMINI_SESSION_CONTEXT_MD override', () => {
+    const tempFilePath = path.join(os.tmpdir(), 'custom_context.md');
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      if (fs.existsSync(tempFilePath)) {
+        fs.unlinkSync(tempFilePath);
+      }
+    });
+
+    it('should return empty context when GEMINI_SESSION_CONTEXT_MD is "none", "false", or "0"', async () => {
+      vi.stubEnv('GEMINI_SESSION_CONTEXT_MD', 'none');
+      expect(await getEnvironmentContext(mockConfig as Config)).toEqual([]);
+
+      vi.stubEnv('GEMINI_SESSION_CONTEXT_MD', 'false');
+      expect(await getEnvironmentContext(mockConfig as Config)).toEqual([]);
+
+      vi.stubEnv('GEMINI_SESSION_CONTEXT_MD', '0');
+      expect(await getEnvironmentContext(mockConfig as Config)).toEqual([]);
+    });
+
+    it('should return custom context when GEMINI_SESSION_CONTEXT_MD is a valid file path', async () => {
+      const customContent = 'Custom Context Content';
+      fs.writeFileSync(tempFilePath, customContent);
+      vi.stubEnv('GEMINI_SESSION_CONTEXT_MD', tempFilePath);
+
+      const parts = await getEnvironmentContext(mockConfig as Config);
+
+      expect(parts.length).toBe(1);
+      expect(parts[0].text).toBe(customContent);
+    });
+
+    it('should return default context when GEMINI_SESSION_CONTEXT_MD points to non-existent file', async () => {
+      vi.stubEnv('GEMINI_SESSION_CONTEXT_MD', '/path/to/non/existent/file.md');
+
+      const parts = await getEnvironmentContext(mockConfig as Config);
+
+      expect(parts.length).toBe(1);
+      expect(parts[0].text).toContain('<session_context>');
+    });
   });
 });

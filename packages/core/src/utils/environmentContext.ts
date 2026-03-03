@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import fs from 'fs';
+import process from 'process';
 import type { Part, Content } from '@google/genai';
 import type { Config } from '../config/config.js';
 import { getFolderStructure } from './getFolderStructure.js';
@@ -46,6 +48,24 @@ ${folderStructure}`;
  * @returns A promise that resolves to an array of `Part` objects containing environment information.
  */
 export async function getEnvironmentContext(config: Config): Promise<Part[]> {
+  const envVar = process.env['GEMINI_SESSION_CONTEXT_MD']?.trim();
+
+  if (
+    !envVar ||
+    envVar.toLowerCase() === 'none' ||
+    envVar.toLowerCase() === 'false' ||
+    envVar === '0'
+  ) {
+    if (envVar) {
+      return [];
+    }
+  } else {
+    if (fs.existsSync(envVar)) {
+      const customContext = fs.readFileSync(envVar, 'utf8');
+      return [{ text: customContext }];
+    }
+  }
+
   const today = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
     year: 'numeric',
@@ -80,6 +100,11 @@ export async function getInitialChatHistory(
   extraHistory?: Content[],
 ): Promise<Content[]> {
   const envParts = await getEnvironmentContext(config);
+
+  if (envParts.length === 0) {
+    return extraHistory ?? [];
+  }
+
   const envContextString = envParts.map((part) => part.text || '').join('\n\n');
 
   return [
