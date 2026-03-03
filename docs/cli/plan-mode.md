@@ -73,7 +73,8 @@ manually during a session.
   > **Note:** Plan Mode is automatically removed from the rotation when Gemini
   > CLI is actively processing or showing confirmation dialogs.
 
-- **Command:** Type `/plan` in the input box.
+- **Command:** Type `/plan` in the input box. To copy the current approved plan
+  to your clipboard, use `/plan copy`.
 
 - **Natural Language:** Ask Gemini CLI to "start a plan for...". Gemini CLI then
   calls the [`enter_plan_mode`] tool to switch modes.
